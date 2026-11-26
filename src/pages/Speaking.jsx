@@ -1,3 +1,4 @@
+import { useState } from "react";
 import styled from "styled-components";
 import { FiCalendar, FiHeadphones } from "react-icons/fi";
 import SectionIntro from "../components/SectionIntro";
@@ -78,7 +79,20 @@ const LinkList = styled.ul`
   }
 `;
 
+const DAY_MS = 24 * 60 * 60 * 1000;
+
+// A talk stays visible through the end of its day. Unparsable dates stay
+// visible so a typo doesn't silently hide a talk.
+const isUpcoming = ({ date }, now) => {
+  const start = new Date(date).getTime();
+  return Number.isNaN(start) || start + DAY_MS > now;
+};
+
 const Speaking = () => {
+  const [now] = useState(() => Date.now());
+  const visibleUpcomingTalks = upcomingTalks.filter((talk) =>
+    isUpcoming(talk, now)
+  );
   usePageMeta({
     title: "Speaking",
     description:
@@ -119,25 +133,27 @@ const Speaking = () => {
         <SectionHeading id="upcoming-heading">
           Upcoming talks <span>Where I'll be next</span>
         </SectionHeading>
-        {upcomingTalks.length > 0 ? (
+        {visibleUpcomingTalks.length > 0 ? (
           <LinkList>
-            {upcomingTalks.map(({ title, event, date, location, url }) => (
-              <li key={`${date}-${title}`}>
-                <FiCalendar aria-hidden="true" />
-                <div>
-                  {url ? (
-                    <a href={url} target="_blank" rel="noreferrer">
-                      {title}
-                    </a>
-                  ) : (
-                    <TalkTitle>{title}</TalkTitle>
-                  )}
-                  <small>
-                    {[date, event, location].filter(Boolean).join(" · ")}
-                  </small>
-                </div>
-              </li>
-            ))}
+            {visibleUpcomingTalks.map(
+              ({ title, event, date, location, url }) => (
+                <li key={`${date}-${title}`}>
+                  <FiCalendar aria-hidden="true" />
+                  <div>
+                    {url ? (
+                      <a href={url} target="_blank" rel="noreferrer">
+                        {title}
+                      </a>
+                    ) : (
+                      <TalkTitle>{title}</TalkTitle>
+                    )}
+                    <small>
+                      {[date, event, location].filter(Boolean).join(" · ")}
+                    </small>
+                  </div>
+                </li>
+              )
+            )}
           </LinkList>
         ) : (
           <Intro>Nothing on the calendar yet.</Intro>
